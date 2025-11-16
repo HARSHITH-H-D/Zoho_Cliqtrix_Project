@@ -1,0 +1,75 @@
+
+form_data = form.get("values");
+todosets_url = form_data.get("todosets_url").get("value").replaceAll("-","/");
+name = form_data.get("name").replaceAll("\n"," ").replaceAll("\t"," ").replaceAll("\r"," ");
+description = form_data.get("description").replaceAll("\n","<br>").replaceAll("\t"," ").replaceAll("\r"," ");
+api_response = invokeurl
+[
+	url :todosets_url
+	type :GET
+	connection:"basecamp"
+];
+info api_response;
+todolists_url = api_response.get("todolists_url");
+parameters = Map();
+parameters.put("name",name);
+parameters.put("description",description);
+headers = Map();
+headers.put("Content-Type","application/json");
+todolist = invokeurl
+[
+	url :todolists_url
+	type :POST
+	parameters:toString(parameters)
+	headers:headers
+	connection:"basecamp"
+];
+info todolist;
+if(todolist.containskey("app_url"))
+{
+	app_url = todolist.get("app_url");
+	response = Map();
+	bot = Map();
+	bot.put("name","Basecamp Bot");
+	bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+	response.put("bot",bot);
+	card = Map();
+	card.put("title","[To-do List](" + todolist.get("parent").get("app_url") + ")");
+	card.put("theme","modern-inline");
+	card.put("icon","https://i.imgur.com/ZSIOsEj.png");
+	card.put("thumbnail","https://i.imgur.com/ZSIOsEj.png");
+	response.put("card",card);
+	buttonsList = list();
+	buttonsList0 = Map();
+	buttonsList0.put("label","View To-do List");
+	buttonsList0.put("type","+");
+	action = Map();
+	action.put("type","open.url");
+	data = Map();
+	data.put("web",app_url);
+	action.put("data",data);
+	buttonsList0.put("action",action);
+	buttonsList.add(buttonsList0);
+	response.put("buttons",buttonsList);
+	query = Map();
+	query.put("criteria","userid=" + user.get("id"));
+	db = zoho.cliq.getRecords("basecampdb",query);
+	account_id = db.get("list").get(0).get("accountid");
+	project_url = "https://3.basecamp.com/" + account_id + "/projects/" + todolist.get("bucket").get("id");
+	response.put("text","Hey [" + user.get("first_name") + "](zohoid:" + user.get("zoho_user_id") + ") 👋 \nProject Name: [" + todolist.get("bucket").get("name") + "](" + project_url + ") \n\nYou've successfully created the To-do List : " + name + ". Great job!");
+	return response;
+}
+else
+{
+	response = Map();
+	bot = Map();
+	bot.put("name","Basecamp Bot");
+	bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+	response.put("bot",bot);
+	card = Map();
+	card.put("theme","modern-inline");
+	response.put("card",card);
+	response.put("text","⚠️ Oops! Something went wrong. 😔 Please try again later");
+	return response;
+}
+return Map();

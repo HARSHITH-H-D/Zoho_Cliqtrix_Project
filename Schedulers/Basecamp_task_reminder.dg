@@ -1,0 +1,141 @@
+
+query = Map();
+query.put("criteria","userid=" + user.get("id"));
+db = zoho.cliq.getRecords("basecampdb",query,"cliqwebhook");
+if(db.get("status") == "SUCCESS" && db.get("list").size() != 0)
+{
+	account_id = db.get("list").get(0).get("accountid");
+	project_id = db.get("list").get(0).get("projectid");
+	todolist_id = db.get("list").get(0).get("todolistid");
+	if(account_id != 0 && project_id != 0 && todolist_id != 0)
+	{
+		info "configured";
+		i = 0;
+		response = Map();
+		bot = Map();
+		bot.put("name","Basecamp Bot");
+		bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+		response.put("bot",bot);
+		card = Map();
+		card.put("title","Tasks Due Today 📋");
+		card.put("theme","modern-inline");
+		response.put("card",card);
+		slidesList = list();
+		todos_url = "https://3.basecampapi.com/" + account_id + "/buckets/" + project_id + "/todolists/" + todolist_id + "/todos.json";
+		todos = invokeurl
+		[
+			url :todos_url
+			type :GET
+			connection:"basecamp"
+		];
+		info todos;
+		if(todos.size() != 0)
+		{
+			for each  current_todo in todos
+			{
+				due_on = current_todo.get("due_on");
+				if(due_on == null)
+				{
+					continue;
+				}
+				due_on = due_on.subString(0,due_on.lastIndexOf("T"));
+				info due_on;
+				info today;
+				if(due_on.getDate() == today.getDate() && due_on.getMonth() == today.getMonth() && due_on.getYear() == today.getYear())
+				{
+					todo_title = current_todo.get("title");
+					if(todo_title.length() >= 50)
+					{
+						todo_title = todo_title.subString(0,47) + "..";
+					}
+					description = "-";
+					if(current_todo.get("description") != null)
+					{
+						description = current_todo.get("description");
+					}
+					description = description.replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&amp;","&");
+					description = description.replaceAll("<br>","\n");
+					description = description.replaceAll("<[^>]*>","");
+					description = description.trim();
+					if(description.length() >= 50)
+					{
+						description = description.subString(0,47) + "..";
+					}
+					slidesList0 = Map();
+					slidesList0.put("type","text");
+					slidesList0.put("title",todo_title);
+					slidesList0.put("data","Description: " + description);
+					buttonsList = list();
+					buttonsList0 = Map();
+					buttonsList0.put("label","View To-do");
+					//buttonsList0.put("type","+");
+					action = Map();
+					action.put("type","open.url");
+					data = Map();
+					data.put("web",current_todo.get("app_url"));
+					action.put("data",data);
+					buttonsList0.put("action",action);
+					buttonsList.add(buttonsList0);
+					//function button
+					buttonsList1 = Map();
+					buttonsList1.put("label","More Details");
+					buttonsList1.put("type","+");
+					action = Map();
+					action.put("type","invoke.function");
+					data = Map();
+					data.put("name","viewcontent");
+					action.put("data",data);
+					buttonsList1.put("action",action);
+					buttonsList1.put("key","todos_url|" + current_todo.get("url"));
+					buttonsList.add(buttonsList1);
+					slidesList0.put("buttons",buttonsList);
+					slidesList.add(slidesList0);
+					i = i + 1;
+					if(i == 5)
+					{
+						break;
+					}
+				}
+			}
+			if(slidesList.size() == 0)
+			{
+				info "no due tasks";
+				response = Map();
+				bot = Map();
+				bot.put("name","Basecamp Bot");
+				bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+				response.put("bot",bot);
+				card = Map();
+				card.put("title","No Deadline Tasks Today 🗓️");
+				card.put("theme","modern-inline");
+				response.put("card",card);
+				response.put("text","😊 Great news! There are no tasks with deadlines today. Enjoy your day! 🌟");
+				info response;
+				zoho.cliq.postToBot("basecampbot",response,"cliqwebhook");
+			}
+			else
+			{
+				response.put("slides",slidesList);
+				response.put("text","Here are the tasks that are due today. Stay organized and focused to meet your deadlines. Let's make it a productive day! 💪");
+				info response;
+				zoho.cliq.postToBot("basecampbot",response,"cliqwebhook");
+			}
+		}
+		else
+		{
+			info "no tasks";
+			response = Map();
+			bot = Map();
+			bot.put("name","Basecamp Bot");
+			bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+			response.put("bot",bot);
+			card = Map();
+			card.put("title","No Deadline Tasks Today 🗓️");
+			card.put("theme","modern-inline");
+			response.put("card",card);
+			response.put("text","😊 Great news! There are no tasks with deadlines today. Enjoy your day! 🌟");
+			info response;
+			zoho.cliq.postToBot("basecampbot",response,"cliqwebhook");
+		}
+	}
+}

@@ -1,0 +1,87 @@
+
+info url;
+api_url = url.replaceFirst("basecamp","basecampapi");
+api_url = api_url + ".json";
+api_response = invokeurl
+[
+	url :api_url
+	type :GET
+	connection:"basecamp"
+];
+info api_response;
+title = "";
+if(api_response.get("title") != null)
+{
+	title = api_response.get("title") + " | ";
+}
+else if(api_response.get("name") != null)
+{
+	title = api_response.get("name") + " | ";
+}
+description = "";
+if(api_response.get("description") != null)
+{
+	description = api_response.get("description");
+}
+else if(api_response.get("description") != null)
+{
+	description = api_response.get("content");
+}
+description = description.replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&amp;","&");
+description = description.replaceAll("<br>","\n");
+description = description.replaceAll("<[^>]*>","");
+description = description.trim();
+response = Map();
+response.put("type","link");
+response.put("provider_url",url);
+response.put("title",title + " Basecamp");
+response.put("thumbnail_url","https://i.imgur.com/ZSIOsEj.png");
+response.put("favicon_url","https://i.imgur.com/ZSIOsEj.png");
+response.put("description",description);
+fieldsData = list();
+info api_response.get("type");
+if(api_response.get("type") != null)
+{
+	field_1 = Map();
+	field_1.put("label","Type");
+	field_1.put("value",api_response.get("type"));
+	fieldsData.add(field_1);
+}
+else
+{
+	field_1 = Map();
+	field_1.put("label","Type");
+	field_1.put("value","Project");
+	fieldsData.add(field_1);
+}
+info api_response.get("creator");
+if(api_response.get("creator") != null)
+{
+	if(api_response.get("creator").get("name") != null)
+	{
+		field_2 = Map();
+		field_2.put("label","Created By");
+		creator_name = api_response.get("creator").get("name");
+		if(api_response.get("creator").get("email_address") != null)
+		{
+			creator_name = creator_name + " (" + api_response.get("creator").get("email_address") + ")";
+		}
+		field_2.put("value",creator_name);
+		fieldsData.add(field_2);
+	}
+}
+info api_response.get("created_at");
+if(api_response.get("created_at") != null)
+{
+	created_at = api_response.get("created_at");
+	created_at = created_at.replaceAll("T"," ").subString(0,created_at.lastIndexOf(":"));
+	field_3 = Map();
+	field_3.put("label","Created On");
+	field_3.put("value",created_at);
+	fieldsData.add(field_3);
+}
+fields = Map();
+fields.put("data",fieldsData);
+response.put("fields",fields);
+//response.put("dynamic_actions",true);
+return response;
