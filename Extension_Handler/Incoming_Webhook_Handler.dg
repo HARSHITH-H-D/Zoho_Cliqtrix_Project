@@ -1,0 +1,127 @@
+
+info user;
+info body;
+result = body.toMap();
+kind = "";
+app_url = "";
+title = "";
+project_name = "";
+project_id = "";
+creator_name = "";
+app_url = "";
+avatar_url = "https://i.imgur.com/ZSIOsEj.png";
+if(result.containsKey("kind"))
+{
+	kind = result.get("kind").replaceAll("_"," ");
+}
+if(result.get("recording").containsKey("app_url"))
+{
+	app_url = result.get("recording").get("app_url");
+}
+if(result.get("recording").get("parent").containsKey("title"))
+{
+	title = result.get("recording").get("parent").get("title");
+}
+if(result.get("recording").get("bucket").containsKey("id"))
+{
+	project_id = result.get("recording").get("bucket").get("id");
+}
+if(result.get("recording").get("bucket").containsKey("app_url"))
+{
+	app_url = result.get("recording").get("bucket").get("app_url");
+}
+if(result.get("recording").get("bucket").containsKey("name"))
+{
+	project_name = result.get("recording").get("bucket").get("name");
+}
+if(result.get("creator").containsKey("name"))
+{
+	creator_name = result.get("creator").get("name");
+}
+if(result.get("creator").containsKey("avatar_url"))
+{
+	avatar_url = result.get("creator").get("avatar_url");
+}
+/*
+response = Map();
+bot = Map();
+bot.put("name","Basecamp Bot");
+bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+response.put("bot",bot);
+card = Map();
+//card.put("title","*🔔 Notification:* " + title);
+card.put("theme","modern-inline");
+card.put("thumbnail",avatar_url);
+response.put("card",card);
+slidesList = list();
+slidesList0 = Map();
+slidesList0.put("type","label");
+dataList = list();
+dataList00 = Map();
+dataList00.put("Title",title);
+dataList.add(dataList00);
+dataList0 = Map();
+dataList0.put("Event",kind);
+dataList.add(dataList0);
+dataList1 = Map();
+dataList1.put("Project",project_name);
+dataList.add(dataList1);
+dataList2 = Map();
+dataList2.put("Performed by",creator_name);
+dataList.add(dataList2);
+slidesList0.put("data",dataList);
+slidesList.add(slidesList0);
+response.put("slides",slidesList);
+buttonsList = list();
+buttonsList0 = Map();
+buttonsList0.put("label","View");
+buttonsList0.put("type","+");
+action = Map();
+action.put("type","open.url");
+data = Map();
+data.put("web",app_url);
+action.put("data",data);
+buttonsList0.put("action",action);
+buttonsList.add(buttonsList0);
+response.put("buttons",buttonsList);
+response.put("text","### Basecamp Notification Alert 🔔 ");
+*/
+//response.put("text","\n*Event:* " + kind + "\n*Project:* " + project_name + "\n*Performed by:* " + creator_name);
+info user;
+query = Map();
+query.put("criteria","(userid==" + user.get("id") + ")&&(projectid==" + project_id + ")");
+db = zoho.cliq.getRecords("basecampchannelmapping",query,"cliqwebhook");
+info db;
+db_list = db.get("list");
+info db_list;
+if(db_list.size() != 0)
+{
+	channeluniquename = db_list.get(0).get("channeluniquename");
+	info channeluniquename;
+	last_message_id = db_list.get(0).get("threadid");
+	info last_message_id;
+	notificationText = "### Basecamp Notification Alert 🔔\n\n";
+	notificationText = notificationText + "*Project Name*: " + project_name + "\n";
+	notificationText = notificationText + "*Title*: " + title + "\n";
+	notificationText = notificationText + "*Event*: " + kind + "\n";
+	notificationText = notificationText + "*Performed by*: " + creator_name + "\n\n";
+	notificationText = notificationText + "[*View* ➡️](" + app_url + ")";
+	parameters = Map();
+	parameters.put("text",notificationText);
+	parameters.put("thread_message_id",last_message_id);
+	headers = Map();
+	headers.put("Content-Type","application/json");
+	post_on_thread = invokeurl
+	[
+		url :"https://cliq.zoho.com/api/v2/channelsbyname/" + channeluniquename + "/message?bot_unique_name=basecampbot"
+		type :POST
+		parameters:parameters + ""
+		headers:headers
+		connection:"cliqwebhook"
+	];
+	info post_on_thread;
+	//post_to_bot = zoho.cliq.postToBot("basecampbot",response,"cliqwebhook");
+	//post_to_channel = zoho.cliq.postToChannel(channeluniquename,response,"cliqwebhook");
+	//info post_to_channel;
+}
+return Map();

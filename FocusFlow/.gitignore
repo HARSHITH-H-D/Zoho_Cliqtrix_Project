@@ -1,0 +1,28 @@
+# Server files
+server/node_modules/
+server/.env
+server/logs/
+server/*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Images (if large)
+images/*.png
+images/*.jpg
+images/*.gif
+!images/icon.png
+

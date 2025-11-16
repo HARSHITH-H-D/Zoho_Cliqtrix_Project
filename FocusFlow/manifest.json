@@ -1,0 +1,57 @@
+{
+  "name": "FocusFlow - Work Mode Automation Assistant",
+  "description": "Smart work mode management for Zoho Cliq - Focus, Work, Meeting, and After Work modes to reduce distractions and improve productivity",
+  "version": "1.0.0",
+  "author": "FocusFlow Team",
+  "icon": "https://raw.githubusercontent.com/yourrepo/focusflow/main/images/focusflow-icon.png",
+  "bot": {
+    "name": "FocusFlow Bot",
+    "description": "Manages work modes, focus sessions, and smart notifications",
+    "commands": [
+      {
+        "name": "focus",
+        "description": "Start or stop focus mode",
+        "usage": "/focus start [minutes] or /focus stop"
+      },
+      {
+        "name": "mode",
+        "description": "Switch between work modes",
+        "usage": "/mode [work|meeting|afterwork|focus] or /mode setup"
+      },
+      {
+        "name": "summary",
+        "description": "Get summary of missed messages",
+        "usage": "/summary missed"
+      }
+    ]
+  },
+  "widget": {
+    "name": "FocusFlow Dashboard",
+    "type": "custom",
+    "path": "Widgets/focusflow-dashboard.html"
+  },
+  "permissions": [
+    "read_messages",
+    "send_messages",
+    "manage_user_status",
+    "manage_channel_notifications",
+    "read_channels",
+    "write_storage"
+  ],
+  "webhooks": {
+    "incoming": "/webhook/incoming",
+    "outgoing": "/webhook/outgoing"
+  },
+  "storage": {
+    "enabled": true,
+    "tables": [
+      "users",
+      "modes",
+      "user_mode_config",
+      "schedules",
+      "stats",
+      "missed_messages"
+    ]
+  }
+}
+

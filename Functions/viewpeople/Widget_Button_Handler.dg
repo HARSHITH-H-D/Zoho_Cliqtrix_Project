@@ -1,0 +1,136 @@
+
+query = Map();
+query.put("criteria","userid=" + user.get("id"));
+db = zoho.cliq.getRecords("basecampdb",query);
+account_id = db.get("list").get(0).get("accountid");
+id = target.get("id");
+info id;
+splitIndex = id.indexOf("|");
+info splitIndex;
+active_tab = id.substring(0,splitIndex);
+info active_tab;
+id = id.substring(splitIndex + 1,id.length());
+info id;
+dividerElement = {"type":"divider"};
+people = invokeurl
+[
+	url :"https://3.basecampapi.com/" + account_id + "/people/" + id + ".json"
+	type :GET
+	connection:"basecamp"
+];
+info people;
+sections = list();
+name = "";
+if(people.get("name") != null)
+{
+	name = people.get("name");
+	if(name.length() >= 50)
+	{
+		name = name.subString(0,48) + "..";
+	}
+}
+title = "";
+if(people.get("title") != null)
+{
+	title = people.get("title");
+	if(title.length() >= 50)
+	{
+		title = title.subString(0,48) + "..";
+	}
+}
+created_at = people.get("created_at");
+if(created_at == null)
+{
+	created_at = "-";
+}
+created_at = created_at.replaceAll("T"," ").subString(0,created_at.lastIndexOf(":"));
+location = "";
+if(people.get("location") != null)
+{
+	location = people.get("location");
+}
+time_zone = "";
+if(people.get("time_zone") != null)
+{
+	time_zone = people.get("time_zone");
+}
+email_address = "";
+if(people.get("email_address") != null)
+{
+	email_address = people.get("email_address");
+}
+bio = "";
+if(people.get("bio") != null)
+{
+	bio = people.get("bio");
+	if(bio.length() >= 50)
+	{
+		bio = bio.subString(0,48) + "..";
+	}
+}
+is_admin = "✖️";
+if(people.get("admin") == true)
+{
+	is_admin = "✔️";
+}
+is_owner = "✖️";
+if(people.get("owner") == true)
+{
+	is_owner = "✔️";
+}
+is_client = "✖️";
+if(people.get("client") == true)
+{
+	is_client = "✔️";
+}
+is_employee = "✖️";
+if(people.get("employee") == true)
+{
+	is_employee = "✔️";
+}
+can_manage_people = "❌";
+if(people.get("can_manage_people") == true)
+{
+	can_manage_people = "✅";
+}
+can_manage_projects = "❌";
+if(people.get("can_manage_projects") == true)
+{
+	can_manage_projects = "✅";
+}
+can_ping = "❌";
+if(people.get("can_ping") == true)
+{
+	can_ping = "✅";
+}
+can_access_timesheet = "❌";
+if(people.get("can_access_timesheet") == true)
+{
+	can_access_timesheet = "✅";
+}
+elements = list();
+elements.add({"type":"activity","title":name,"image_url":people.get("avatar_url"),"description":bio});
+elements.add(dividerElement);
+sections.add({"id":1,"elements":elements});
+elements1 = list();
+elements1.add({"type":"title","text":"Information 📧"});
+elements1.add({"type":"fields","data":{{"Title":title},{"Email Address":email_address}},"style":{"short":false}});
+elements1.add(dividerElement);
+sections.add({"id":2,"elements":elements1});
+elements2 = list();
+elements2.add({"type":"title","text":"User Roles and Permissions 🛡️"});
+elements2.add({"type":"fields","data":{{"is Admin":is_admin},{"is Owner":is_owner},{"is Client":is_client},{"is Owner":is_owner}},"style":{"short":false}});
+elements2.add(dividerElement);
+sections.add({"id":3,"elements":elements2});
+elements3 = list();
+elements3.add({"type":"title","text":"Management Capabilities 📋"});
+elements3.add({"type":"fields","data":{{"Can Ping":can_ping},{"Can Manage Projects":can_manage_projects},{"Can Manage People":can_manage_people},{"Can Access Timesheet":can_access_timesheet}},"style":{"short":false}});
+elements3.add(dividerElement);
+sections.add({"id":4,"elements":elements3});
+elements4 = list();
+elements4.add({"type":"title","text":"Account Details 🕒📍"});
+elements4.add({"type":"fields","data":{{"Location":location},{"Time Zone":time_zone},{"Created at":created_at}},"style":{"short":false}});
+elements4.add(dividerElement);
+sections.add({"id":5,"elements":elements4});
+header = {"title":"View People","navigation":"continue"};
+return {"type":"applet","header":header,"sections":sections,"active_tab":active_tab};

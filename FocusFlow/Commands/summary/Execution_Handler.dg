@@ -1,0 +1,106 @@
+/**
+ * FocusFlow Bot - Summary Command Handler
+ * Handles /summary missed command to get missed messages summary
+ */
+response = Map();
+userId = user.get("id");
+commandParts = text.split(" ");
+summaryType = commandParts.size() > 1 ? commandParts.get(1).toLowerCase() : "";
+
+if(summaryType == "missed")
+{
+	// Get missed messages summary
+	apiResponse = invokeurl
+	[
+		url:"https://your-api-domain.com/api/summary/missed"
+		type:POST
+		parameters:("{"userId":\"" + userId + "\"}")
+		connection:"cliq_connection"
+	];
+	
+	if(apiResponse.get("success") == true)
+	{
+		summaryData = apiResponse.get("data");
+		messages = summaryData.get("messages");
+		mode = summaryData.get("mode");
+		startTime = summaryData.get("startTime");
+		endTime = summaryData.get("endTime");
+		
+		card = Map();
+		card.put("title","📋 Missed Messages Summary");
+		card.put("theme","modern-inline");
+		
+		bodyMap = Map();
+		bodyMap.put("title","Summary Period: " + startTime + " to " + endTime);
+		bodyMap.put("text","Mode: " + mode.toUpperCase() + "\nTotal Messages: " + messages.size());
+		bodyList = list();
+		bodyList.add(bodyMap);
+		
+		// Add message summaries
+		if(messages.size() > 0)
+		{
+			messageCount = 1;
+			for each  msg in messages
+			{
+				if(messageCount <= 10) // Limit to 10 messages in card
+				{
+					msgMap = Map();
+					msgMap.put("title","#" + messageCount + " - " + msg.get("channelName"));
+					msgMap.put("text","From: " + msg.get("senderName") + "\n" + msg.get("text").substring(0, 100) + "...");
+					bodyList.add(msgMap);
+					messageCount = messageCount + 1;
+				}
+			}
+			if(messages.size() > 10)
+			{
+				moreMap = Map();
+				moreMap.put("text","... and " + (messages.size() - 10) + " more messages. Check the widget for full details.");
+				bodyList.add(moreMap);
+			}
+		}
+		else
+		{
+			noMsgMap = Map();
+			noMsgMap.put("title","✅ No Missed Messages");
+			noMsgMap.put("text","Great! You're all caught up!");
+			bodyList.add(noMsgMap);
+		}
+		
+		card.put("body", bodyList);
+		
+		actions = list();
+		action1 = Map();
+		action1.put("type","button");
+		action1.put("label","View Full Summary");
+		action1.put("action","open_widget");
+		actions.add(action1);
+		card.put("actions", actions);
+		
+		response.put("card", card);
+		
+		textResponse = "📋 *Missed Messages Summary*\n\n";
+		textResponse = textResponse + "Mode: " + mode.toUpperCase() + "\n";
+		textResponse = textResponse + "Period: " + startTime + " to " + endTime + "\n";
+		textResponse = textResponse + "Total Messages: " + messages.size() + "\n\n";
+		if(messages.size() > 0)
+		{
+			textResponse = textResponse + "Check the card above or open the widget for details!";
+		}
+		else
+		{
+			textResponse = textResponse + "✅ You're all caught up!";
+		}
+		response.put("text", textResponse);
+	}
+	else
+	{
+		response.put("text", "❌ No missed messages found or failed to generate summary.");
+	}
+}
+else
+{
+	response.put("text", "Usage: `/summary missed`");
+}
+
+return response;
+

@@ -1,0 +1,124 @@
+/**
+ * FocusFlow Bot - Focus Command Handler
+ * Handles /focus start [minutes] and /focus stop commands
+ */
+response = Map();
+userId = user.get("id");
+commandParts = text.split(" ");
+action = commandParts.get(1); // "start" or "stop"
+
+if(action == "start")
+{
+	// Parse minutes (default 25)
+	minutes = 25;
+	if(commandParts.size() > 2)
+	{
+		minutes = commandParts.get(2).toLong();
+	}
+	
+	// Call API to start focus session
+	apiResponse = invokeurl
+	[
+		url:"https://your-api-domain.com/api/focus/start"
+		type:POST
+		parameters:("{"userId":\"" + userId + "\",\"minutes\":" + minutes + "}")
+		connection:"cliq_connection"
+	];
+	
+	if(apiResponse.get("success") == true)
+	{
+		// Switch to focus mode
+		modeResponse = invokeurl
+		[
+			url:"https://your-api-domain.com/api/mode/switch"
+			type:POST
+			parameters:("{"userId":\"" + userId + "\",\"mode\":\"focus\"}")
+			connection:"cliq_connection"
+		];
+		
+		// Update user status to "Deep Work"
+		updateStatus = invokeurl
+		[
+			url:"https://cliq.zoho.com/api/v2/users/" + userId + "/status"
+			type:POST
+			parameters:("{"status":"Deep Work","message":"Focus session for " + minutes + " minutes"}")
+			connection:"cliq_connection"
+		];
+		
+		card = Map();
+		card.put("title","🍅 Focus Session Started");
+		card.put("theme","success");
+		
+		bodyMap = Map();
+		bodyMap.put("title","Focus Mode Active");
+		bodyMap.put("text","Your " + minutes + "-minute focus session has started!\n\n🔕 Low-priority channels are muted\n👤 Status set to 'Deep Work'\n⏰ Timer: " + minutes + " minutes");
+		bodyList = list();
+		bodyList.add(bodyMap);
+		card.put("body", bodyList);
+		
+		actions = list();
+		action1 = Map();
+		action1.put("type","button");
+		action1.put("label","Stop Focus");
+		action1.put("action","/focus stop");
+		actions.add(action1);
+		card.put("actions", actions);
+		
+		response.put("card", card);
+		response.put("text", "🍅 Focus session started for *" + minutes + " minutes*!");
+	}
+	else
+	{
+		response.put("text", "❌ Failed to start focus session. Please try again.");
+	}
+}
+else if(action == "stop")
+{
+	// Call API to stop focus session
+	apiResponse = invokeurl
+	[
+		url:"https://your-api-domain.com/api/focus/stop"
+		type:POST
+		parameters:("{"userId":\"" + userId + "\"}")
+		connection:"cliq_connection"
+	];
+	
+	if(apiResponse.get("success") == true)
+	{
+		// Switch back to work mode
+		modeResponse = invokeurl
+		[
+			url:"https://your-api-domain.com/api/mode/switch"
+			type:POST
+			parameters:("{"userId":\"" + userId + "\",\"mode\":\"work\"}")
+			connection:"cliq_connection"
+		];
+		
+		sessionData = apiResponse.get("data");
+		
+		card = Map();
+		card.put("title","✅ Focus Session Complete");
+		card.put("theme","success");
+		
+		bodyMap = Map();
+		bodyMap.put("title","Session Summary");
+		bodyMap.put("text","Duration: " + sessionData.get("duration") + " minutes\nInterruptions: " + sessionData.get("interruptions") + "\nMode: " + sessionData.get("mode"));
+		bodyList = list();
+		bodyList.add(bodyMap);
+		card.put("body", bodyList);
+		
+		response.put("card", card);
+		response.put("text", "✅ Focus session completed! Great work! 🎉");
+	}
+	else
+	{
+		response.put("text", "❌ No active focus session found.");
+	}
+}
+else
+{
+	response.put("text", "Usage: `/focus start [minutes]` or `/focus stop`\nExample: `/focus start 25`");
+}
+
+return response;
+

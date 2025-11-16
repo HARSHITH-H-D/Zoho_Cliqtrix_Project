@@ -1,0 +1,58 @@
+/**
+ * FocusFlow Bot - Welcome Handler
+ * Handles new user subscriptions and welcome messages
+ */
+response = Map();
+
+if(newuser)
+{
+	card = Map();
+	card.put("title","FocusFlow - Work Mode Automation");
+	card.put("icon","https://raw.githubusercontent.com/yourrepo/focusflow/main/images/focusflow-icon.png");
+	card.put("theme","modern-inline");
+	response.put("card",card);
+	
+	slidesList = list();
+	slidesList0 = Map();
+	slidesList0.put("type","images");
+	dataList = list();
+	dataList.add("https://raw.githubusercontent.com/yourrepo/focusflow/main/images/welcome-slide.png");
+	slidesList0.put("data",dataList);
+	slidesList.add(slidesList0);
+	response.put("slides",slidesList);
+	
+	// Welcome message with quick start guide
+	text = "Hey *" + user.get("first_name") + "*! 👋\n\n";
+	text = text + "Welcome to *FocusFlow* - Your Work Mode Automation Assistant!\n\n";
+	text = text + "🚀 *Quick Start:*\n";
+	text = text + "• `/focus start 25` - Start a 25-minute focus session\n";
+	text = text + "• `/mode work` - Switch to work mode\n";
+	text = text + "• `/mode meeting` - Enter meeting mode\n";
+	text = text + "• `/mode setup` - Configure your work modes\n";
+	text = text + "• `/summary missed` - Get summary of missed messages\n\n";
+	text = text + "Open the FocusFlow widget to set up your dashboard! 🎯";
+	
+	response.put("text", text);
+	
+	// Initialize user in database
+	initUser = invokeurl
+	[
+		url:"https://your-api-domain.com/api/users/initialize"
+		type:POST
+		parameters:("{"userId":\"" + user.get("id") + "\",\"timezone\":\"" + user.get("timezone") + "\"}")
+		connection:"cliq_connection"
+	];
+}
+else
+{
+	card = Map();
+	card.put("title","FocusFlow - Work Mode Automation");
+	card.put("icon","https://raw.githubusercontent.com/yourrepo/focusflow/main/images/focusflow-icon.png");
+	card.put("theme","modern-inline");
+	response.put("card",card);
+	
+	response.put("text","Welcome back to FocusFlow! 🎯 Ready to boost your productivity?");
+}
+
+return response;
+

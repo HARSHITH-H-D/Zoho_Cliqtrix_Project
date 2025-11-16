@@ -1,0 +1,181 @@
+
+try 
+{
+	query = Map();
+	query.put("criteria","userid=" + user.get("id"));
+	db = zoho.cliq.getRecords("basecampdb",query);
+	if(db.get("status") == "SUCCESS")
+	{
+		if(db.get("list").size() == 0)
+		{
+			response = invokeurl
+			[
+				url :"https://launchpad.37signals.com/authorization.json"
+				type :GET
+				connection:"basecamp"
+			];
+			info response;
+			accounts = response.get("accounts");
+			info accounts;
+			account_id = "";
+			account_name = "";
+			for each  account in accounts
+			{
+				if(account.get("product") == "bc3")
+				{
+					account_id = account.get("id");
+					account_name = account.get("name");
+					break;
+				}
+			}
+			if(account_id == "" || account_name == "")
+			{
+				response = Map();
+				bot = Map();
+				bot.put("name","Basecamp Bot");
+				bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+				response.put("bot",bot);
+				buttonsList = list();
+				buttonsList0 = Map();
+				buttonsList0.put("label","Create Account");
+				buttonsList0.put("type","+");
+				action = Map();
+				action.put("type","open.url");
+				data = Map();
+				data.put("web","https://basecamp.com/");
+				action.put("data",data);
+				buttonsList0.put("action",action);
+				buttonsList.add(buttonsList0);
+				response.put("buttons",buttonsList);
+				response.put("text","Hey " + user.get("first_name") + " ! You don't have any Basecamp account associated with your profile.");
+				return response;
+			}
+			else
+			{
+				values = Map();
+				values.put("userid",user.get("id"));
+				values.put("accountid",account_id);
+				values.put("accountname",account_name);
+				db = zoho.cliq.createRecord("basecampdb",values);
+				info db;
+			}
+		}
+	}
+	else
+	{
+		response = Map();
+		bot = Map();
+		bot.put("name","Basecamp Bot");
+		bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+		response.put("bot",bot);
+		card = Map();
+		card.put("theme","modern-inline");
+		response.put("card",card);
+		response.put("text",⚠️ Oops! Something went wrong. 😔 Please try again later");
+		return response;
+	}
+	query = Map();
+	query.put("criteria","userid=" + user.get("id"));
+	db = zoho.cliq.getRecords("basecampdb",query);
+	if(sub_action.containsIgnoreCase("Un Map Channel"))
+	{
+		query = Map();
+		query.put("criteria","userid=" + user.get("id"));
+		db = zoho.cliq.getRecords("basecampchannelmapping");
+		response = Map();
+		bot = Map();
+		bot.put("name","Basecamp Bot");
+		bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+		response.put("bot",bot);
+		response.put("text","Hello [" + user.get("first_name") + "](zohoid:" + user.get("zoho_user_id") + ") 👋 \nDetails of your mapped projects");
+		card = Map();
+		card.put("title","Mapped Channels");
+		card.put("theme","modern-inline");
+		response.put("card",card);
+		slidesList = list();
+		info db.get("list");
+		for each  row in db.get("list")
+		{
+			slidesList0 = Map();
+			slidesList0.put("type","label");
+			slidesList0.put("title",row.get("projectname"));
+			buttonsList = list();
+			buttonsList0 = Map();
+			buttonsList0.put("label","Un Map");
+			buttonsList0.put("type","-");
+			action = Map();
+			action.put("type","invoke.function");
+			data = Map();
+			data.put("name","unmapchannel");
+			action.put("data",data);
+			buttonsList0.put("action",action);
+			buttonsList0.put("key",row.get("projectid") + "|" + row.get("webhookid") + "|" + row.get("channeluniquename"));
+			buttonsList.add(buttonsList0);
+			slidesList0.put("buttons",buttonsList);
+			dataList = list();
+			dataList0 = Map();
+			dataList0.put("Channel Name",row.get("channeluniquename"));
+			dataList.add(dataList0);
+			dataList1 = Map();
+			event_format = "";
+			for each  event in row.get("events")
+			{
+				event_format = event_format + " " + event + ",";
+			}
+			dataList1.put("Events",event_format.subString(0,event_format.length() - 1));
+			dataList.add(dataList1);
+			slidesList0.put("data",dataList);
+			slidesList.add(slidesList0);
+		}
+		if(slidesList.size() != 0)
+		{
+			response.put("slides",slidesList);
+		}
+		else
+		{
+			slidesList = list();
+			slidesList0 = Map();
+			slidesList0.put("type","text");
+			slidesList0.put("data","No channels have been mapped yet. Start mapping your channels to stay informed and boost productivity! 🚀");
+			slidesList.add(slidesList0);
+			response.put("slides",slidesList);
+		}
+		return response;
+	}
+	if(sub_action.containsIgnoreCase("Map Channel"))
+	{
+		content = "Hello [" + user.get("first_name") + "](zohoid:" + user.get("zoho_user_id") + ") 👋\n\n📢 Set Up Notifications in Zoho Cliq!\n\nMap your channel to get instant notifications for all your important events. Stay informed, stay productive, and never miss a beat! 🚀\n\nStay notified and stay productive! 💼🔔\n\nLet's get started! Simply click the link below to set up your notifications.";
+		query_zapikey = Map();
+		query_zapikey.put("criteria","userid=" + user.get("id"));
+		db_query_zapikey = zoho.cliq.getRecords("basecampzapikey",query_zapikey);
+		if(db_query_zapikey.get("list").size() == 0)
+		{
+			response = Map();
+			response = {"text":content,"buttons":{{"label":"Map Channel","type":"+","action":{"type":"invoke.function","data":{"name":"mapchannelform"},"confirm":{"title":"Connect to Basecamp Projects from within Cliq","description":"","input":{"type":"user_webhook_token"}}}}}};
+			return response;
+		}
+		else
+		{
+			response = Map();
+			response = {"text":content,"buttons":{{"label":"Map Channel","type":"+","action":{"type":"invoke.function","data":{"name":"mapchannelform"}},"key":"generated"}}};
+			return response;
+		}
+	}
+	return Map();
+}
+catch (e)
+{
+	info e;
+	response = Map();
+	bot = Map();
+	bot.put("name","Basecamp Bot");
+	bot.put("image","https://i.imgur.com/ZSIOsEj.png");
+	response.put("bot",bot);
+	card = Map();
+	card.put("title","Oops! You've Hit the Fun Limit! 🎢");
+	card.put("theme","modern-inline");
+	response.put("card",card);
+	response.put("text","Looks like you've reached the maximum number of calls for now. Take a break, grab a coffee ☕, and come back later for more fun and productivity! 🚀");
+	return response;
+}
+return Map();

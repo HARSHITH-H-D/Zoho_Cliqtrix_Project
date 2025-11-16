@@ -1,0 +1,205 @@
+/**
+ * FocusFlow Bot - Mode Command Handler
+ * Handles /mode [work|meeting|afterwork|focus|setup] commands
+ */
+response = Map();
+userId = user.get("id");
+commandParts = text.split(" ");
+modeName = commandParts.size() > 1 ? commandParts.get(1).toLowerCase() : "";
+
+if(modeName == "setup")
+{
+	// Open mode setup widget
+	card = Map();
+	card.put("title","⚙️ Mode Configuration");
+	card.put("theme","modern-inline");
+	
+	bodyMap = Map();
+	bodyMap.put("title","Configure Your Work Modes");
+	bodyMap.put("text","Open the FocusFlow widget to customize:\n• Channel priorities\n• Notification settings\n• Custom modes\n• Daily schedules");
+	bodyList = list();
+	bodyList.add(bodyMap);
+	card.put("body", bodyList);
+	
+	actions = list();
+	action1 = Map();
+	action1.put("type","button");
+	action1.put("label","Open Dashboard");
+	action1.put("action","open_widget");
+	actions.add(action1);
+	card.put("actions", actions);
+	
+	response.put("card", card);
+	response.put("text", "⚙️ Use the FocusFlow widget to configure your modes!");
+}
+else if(modeName == "work" || modeName == "meeting" || modeName == "afterwork" || modeName == "focus")
+{
+	// Switch to the requested mode
+	apiResponse = invokeurl
+	[
+		url:"https://your-api-domain.com/api/mode/switch"
+		type:POST
+		parameters:("{"userId":\"" + userId + "\",\"mode\":\"" + modeName + "\"}")
+		connection:"cliq_connection"
+	];
+	
+	if(apiResponse.get("success") == true)
+	{
+		modeData = apiResponse.get("data");
+		modeDisplayName = modeName.toUpperCase();
+		
+		// Update user status based on mode
+		statusMap = Map();
+		if(modeName == "focus")
+		{
+			statusMap.put("status", "Deep Work");
+			statusMap.put("message", "Focus mode active");
+		}
+		else if(modeName == "meeting")
+		{
+			statusMap.put("status", "In a Meeting");
+			statusMap.put("message", "Currently in a meeting");
+		}
+		else if(modeName == "work")
+		{
+			statusMap.put("status", "Available");
+			statusMap.put("message", "Normal work hours");
+		}
+		else if(modeName == "afterwork")
+		{
+			statusMap.put("status", "Away");
+			statusMap.put("message", "After work hours");
+		}
+		
+		updateStatus = invokeurl
+		[
+			url:"https://cliq.zoho.com/api/v2/users/" + userId + "/status"
+			type:POST
+			parameters:statusMap.toString()
+			connection:"cliq_connection"
+		];
+		
+		// Apply channel notification settings
+		if(modeData.get("mutedChannels") != null && modeData.get("mutedChannels").size() > 0)
+		{
+			mutedChannels = modeData.get("mutedChannels");
+			for each  muteChannelId in mutedChannels
+			{
+				muteResponse = invokeurl
+				[
+					url:"https://cliq.zoho.com/api/v2/channels/" + muteChannelId + "/notifications/mute"
+					type:POST
+					parameters:("{"userId":\"" + userId + "\"}")
+					connection:"cliq_connection"
+				];
+			}
+		}
+		
+		// Unmute allowed channels
+		if(modeData.get("allowedChannels") != null && modeData.get("allowedChannels").size() > 0)
+		{
+			allowedChannels = modeData.get("allowedChannels");
+			for each  allowChannelId in allowedChannels
+			{
+				unmuteResponse = invokeurl
+				[
+					url:"https://cliq.zoho.com/api/v2/channels/" + allowChannelId + "/notifications/unmute"
+					type:POST
+					parameters:("{"userId":\"" + userId + "\"}")
+					connection:"cliq_connection"
+				];
+			}
+		}
+		
+		card = Map();
+		card.put("title","🔄 Mode Switched: " + modeDisplayName);
+		card.put("theme","modern-inline");
+		
+		bodyMap = Map();
+		bodyMap.put("title",modeDisplayName + " Mode Active");
+		modeDescription = "";
+		if(modeName == "focus")
+		{
+			modeDescription = "🔕 Low-priority channels muted\n👤 Status: Deep Work\n🎯 Minimized distractions";
+		}
+		else if(modeName == "meeting")
+		{
+			modeDescription = "🔕 Almost all channels muted\n👤 Status: In a Meeting\n📝 Messages will be summarized";
+		}
+		else if(modeName == "work")
+		{
+			modeDescription = "🔔 Normal notifications\n👤 Status: Available\n💼 Standard work mode";
+		}
+		else if(modeName == "afterwork")
+		{
+			modeDescription = "🔕 Work channels muted\n🔔 Fun channels active\n🌙 After work mode";
+		}
+		bodyMap.put("text", modeDescription);
+		bodyList = list();
+		bodyList.add(bodyMap);
+		card.put("body", bodyList);
+		
+		response.put("card", card);
+		response.put("text", "🔄 Switched to *" + modeDisplayName + "* mode!");
+	}
+	else
+	{
+		response.put("text", "❌ Failed to switch mode. Please try again.");
+	}
+}
+else
+{
+	// Show available modes
+	card = Map();
+	card.put("title","🔄 Work Modes");
+	card.put("theme","modern-inline");
+	
+	bodyMap1 = Map();
+	bodyMap1.put("title","🎯 FOCUS");
+	bodyMap1.put("text","Mute distractions, deep work mode");
+	bodyMap2 = Map();
+	bodyMap2.put("title","💼 WORK");
+	bodyMap2.put("text","Normal notifications, standard work");
+	bodyMap3 = Map();
+	bodyMap3.put("title","📅 MEETING");
+	bodyMap3.put("text","Mute almost everything, meeting mode");
+	bodyMap4 = Map();
+	bodyMap4.put("title","🌙 AFTER WORK");
+	bodyMap4.put("text","Mute work channels, fun channels active");
+	
+	bodyList = list();
+	bodyList.add(bodyMap1);
+	bodyList.add(bodyMap2);
+	bodyList.add(bodyMap3);
+	bodyList.add(bodyMap4);
+	card.put("body", bodyList);
+	
+	actions = list();
+	action1 = Map();
+	action1.put("type","button");
+	action1.put("label","Focus");
+	action1.put("action","/mode focus");
+	action2 = Map();
+	action2.put("type","button");
+	action2.put("label","Work");
+	action2.put("action","/mode work");
+	action3 = Map();
+	action3.put("type","button");
+	action3.put("label","Meeting");
+	action3.put("action","/mode meeting");
+	action4 = Map();
+	action4.put("type","button");
+	action4.put("label","After Work");
+	action4.put("action","/mode afterwork");
+	actions.add(action1);
+	actions.add(action2);
+	actions.add(action3);
+	actions.add(action4);
+	card.put("actions", actions);
+	
+	response.put("card", card);
+	response.put("text", "Usage: `/mode [work|meeting|afterwork|focus|setup]`");
+}
+
+return response;
+

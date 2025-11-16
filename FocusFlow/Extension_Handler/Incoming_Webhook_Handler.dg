@@ -1,0 +1,113 @@
+/**
+ * FocusFlow - Incoming Webhook Handler
+ * Handles incoming events like meeting link detection, mode triggers, etc.
+ */
+response = Map();
+eventType = data.get("event_type");
+userId = data.get("user_id");
+
+if(eventType == "message.created")
+{
+	messageText = data.get("message").get("text");
+	channelId = data.get("channel_id");
+	senderId = data.get("user_id");
+	
+	// Check if message contains meeting link
+	meetingPatterns = list();
+	meetingPatterns.add("zoom.us");
+	meetingPatterns.add("meet.google.com");
+	meetingPatterns.add("teams.microsoft.com");
+	meetingPatterns.add("cliq.zoho.com/meet");
+	
+	isMeetingLink = false;
+	for each  pattern in meetingPatterns
+	{
+		if(messageText.contains(pattern))
+		{
+			isMeetingLink = true;
+			break;
+		}
+	}
+	
+	// If meeting link detected and user is not already in meeting mode
+	if(isMeetingLink && senderId == userId)
+	{
+		currentMode = invokeurl
+		[
+			url:"https://your-api-domain.com/api/mode/current"
+			type:GET
+			parameters:("userId=" + userId)
+			connection:"cliq_connection"
+		];
+		
+		if(currentMode.get("mode") != "meeting")
+		{
+			// Auto-switch to meeting mode
+			switchResponse = invokeurl
+			[
+				url:"https://your-api-domain.com/api/mode/switch"
+				type:POST
+				parameters:("{"userId":\"" + userId + "\",\"mode\":\"meeting\",\"auto\":true}")
+				connection:"cliq_connection"
+			];
+			
+			// Send notification
+			if(switchResponse.get("success") == true)
+			{
+				notification = Map();
+				notification.put("text", "🔔 Detected meeting link. Auto-switched to *MEETING* mode!");
+				notification.put("to", userId);
+				notification.put("type", "message");
+				
+				sendNotification = invokeurl
+				[
+					url:"https://cliq.zoho.com/api/v2/messages"
+					type:POST
+					parameters:notification.toString()
+					connection:"cliq_connection"
+				];
+			}
+		}
+	}
+	
+	// If user is in meeting mode, collect messages
+	currentMode = invokeurl
+	[
+		url:"https://your-api-domain.com/api/mode/current"
+		type:GET
+		parameters:("userId=" + userId)
+		connection:"cliq_connection"
+	];
+	
+	if(currentMode.get("mode") == "meeting")
+	{
+		// Store message for later summary
+		storeMessage = invokeurl
+		[
+			url:"https://your-api-domain.com/api/messages/store"
+			type:POST
+			parameters:("{"userId":\"" + userId + "\",\"messageText\":\"" + messageText + "\",\"channelId\":\"" + channelId + "\",\"timestamp\":\"" + data.get("timestamp") + "\"}")
+			connection:"cliq_connection"
+		];
+	}
+}
+
+// Handle scheduled mode changes
+if(eventType == "schedule.mode_change")
+{
+	modeId = data.get("mode_id");
+	scheduleTime = data.get("time");
+	
+	// Switch mode for user
+	switchResponse = invokeurl
+	[
+		url:"https://your-api-domain.com/api/mode/switch"
+		type:POST
+		parameters:("{"userId":\"" + userId + "\",\"mode\":\"" + modeId + "\",\"auto\":true}")
+		connection:"cliq_connection"
+	];
+}
+
+response.put("status", "success");
+return response;
+
