@@ -103,7 +103,14 @@ cp .env.example .env
    - Set `CLIQ_ACCESS_TOKEN` (get from Zoho Cliq Developer Console)
    - Set `API_BASE_URL` to your deployed API URL
 
-5. Start the server:
+5. Add Supabase credentials for the emotion tracker:
+```env
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_SERVICE_KEY=service_role_key_from_supabase
+```
+> Keep the service key on the server only. Never expose it in the widget or Deluge scripts.
+
+6. Start the server:
 ```bash
 npm start
 # Or for development with auto-reload:
@@ -111,6 +118,27 @@ npm run dev
 ```
 
 The API server will run on port 3000 (or the port specified in `.env`).
+
+### Step 2.1: Supabase Emotion Table
+
+Create the `UserEmotions` table inside Supabase (SQL editor):
+
+```sql
+create table if not exists UserEmotions (
+  id uuid primary key default gen_random_uuid(),
+  user_id text not null,
+  emotion text not null,
+  intensity int check (intensity between 1 and 10),
+  source text,
+  metadata jsonb,
+  captured_at timestamptz default now()
+);
+
+create index if not exists idx_user_emotions_user_id on UserEmotions(user_id);
+create index if not exists idx_user_emotions_captured_at on UserEmotions(captured_at desc);
+```
+
+The Node server uses the `/api/emotions` endpoints to insert and read from this table via the Supabase SDK.
 
 ### Step 3: Deploy to Zoho Cliq
 
@@ -135,9 +163,10 @@ The API server will run on port 3000 (or the port specified in `.env`).
    - Set incoming webhook URL to: `https://your-api-domain.com/webhook/incoming`
    - Configure webhook to send message events
 
-5. **Update API URLs**:
-   - In all Deluge scripts, update `https://your-api-domain.com/api` to your actual API URL
-   - In `Widgets/focusflow-dashboard.html`, update `API_BASE` constant
+5. **Update API URLs & Keys**:
+   - In all Deluge scripts, update `https://your-api-domain.com/api` to your actual API URL.
+   - In `Widgets/focusflow-dashboard.html`, change `const API_BASE = 'https://<YOUR_SERVER_URL>/api';` to point to your deployed server so the dashboard can fetch emotions.
+   - In `server/.env`, set `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` from your Supabase project. These values are required for `/api/emotions`.
 
 6. **Set Permissions**:
    - Grant extension permissions for:
@@ -291,6 +320,8 @@ npm test
 - `POST /api/schedule` - Save schedule
 - `GET /api/stats/today?userId=xxx` - Get today's stats
 - `GET /api/stats/weekly?userId=xxx` - Get weekly stats
+- `POST /api/emotions` - Store an emotion snapshot in Supabase
+- `GET /api/emotions?userId=xxx` - Retrieve emotion history for dashboard
 
 ## 📝 Notes
 

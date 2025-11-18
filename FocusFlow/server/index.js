@@ -34,6 +34,7 @@ const channelRoutes = require('./routes/channels');
 const scheduleRoutes = require('./routes/schedule');
 const statsRoutes = require('./routes/stats');
 const userRoutes = require('./routes/users');
+const emotionRoutes = require('./routes/emotions');
 
 // Use routes
 app.use('/api/mode', modeRoutes(pool));
@@ -43,6 +44,7 @@ app.use('/api/channels', channelRoutes(pool));
 app.use('/api/schedule', scheduleRoutes(pool));
 app.use('/api/stats', statsRoutes(pool));
 app.use('/api/users', userRoutes(pool));
+app.use('/api/emotions', emotionRoutes());
 
 // Health check endpoint
 app.get('/health', (req, res) => {
